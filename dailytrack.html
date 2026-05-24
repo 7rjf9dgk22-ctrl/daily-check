@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADHD 极简周记录手账 (带饮食统计)</title>
+<style>
+  :root {
+    --bg-color: #e2ece6; 
+    --card-bg: #ffffff;
+    --text-main: #2e3b33;
+    --text-light: #738a7c;
+    --border-color: #cbdad2;
+    --accent-color: #7a9485;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    line-height: 1.4;
+    padding: 15px 10px;
+  }
+
+  .app-container {
+    max-width: 500px; 
+    margin: 0 auto;
+  }
+
+  /* 页头 */
+  .page-header {
+    border-bottom: 2px solid #b3c5ba;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  
+  .page-title { font-weight: bold; color: #43584c; font-size: 1.2rem; }
+  .page-subtitle { font-size: 0.85rem; color: var(--text-light); }
+
+  /* 每日卡片 */
+  .day-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 5px rgba(67,88,76,0.05);
+  }
+
+  .title-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  
+  .day-name { font-size: 1.05rem; font-weight: bold; color: #35493e; }
+  
+  /* 精力打分交互区 */
+  .energy-score { display: flex; align-items: center; gap: 4px; }
+  .energy-label { font-size: 0.8rem; color: var(--text-light); margin-right: 4px; }
+  .dot {
+    width: 14px; height: 14px;
+    border: 1px solid #9bb0a3;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dot.active { background-color: var(--accent-color); border-color: var(--accent-color); }
+
+  /* 输入框全局重置 */
+  input, textarea {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    color: var(--text-main);
+    font-size: 0.9rem;
+  }
+  input:focus, textarea:focus { outline: none; border-bottom-color: var(--accent-color) !important; }
+
+  /* 睡眠行 */
+  .sleep-box {
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--bg-color);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+  }
+  .label { font-weight: bold; color: #5d7567; margin-right: 8px; font-size: 0.9rem; }
+  .sleep-input { width: 50px; border-bottom: 1px solid var(--border-color); text-align: center; }
+
+  /* 三餐部分 */
+  .meal-section {
+    background: #f7faf8;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .meal-row { display: flex; align-items: center; margin-bottom: 6px; }
+  .meal-row:last-child { margin-bottom: 0; }
+  .meal-label { width: 35px; color: #5d7567; font-size: 0.85rem; font-weight: bold; }
+  
+  /* 饮食健康程度 Emoji 选择器 */
+  .meal-type-selector {
+    display: flex;
+    gap: 4px;
+    margin-right: 8px;
+    background: #eef2f0;
+    border-radius: 12px;
+    padding: 2px 4px;
+  }
+  .type-icon {
+    font-size: 1rem;
+    opacity: 0.3;
+    filter: grayscale(100%);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    user-select: none;
+  }
+  .type-icon.active {
+    opacity: 1;
+    filter: grayscale(0%);
+    transform: scale(1.15);
+  }
+
+  .meal-input { flex: 1; border-bottom: 1px solid var(--border-color); min-width: 0; }
+
+  /* 运动与身体 */
+  .footer-info { display: flex; gap: 10px; }
+  .footer-item { flex: 1; display: flex; align-items: center; }
+  .footer-input { flex: 1; border-bottom: 1px solid var(--border-color); min-width: 0; }
+
+  /* 复盘区 */
+  .review-card {
+    margin-top: 15px;
+    border: 2px dashed #7a9485;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f0f5f2;
+    margin-bottom: 30px;
+  }
+  .review-title { font-weight: bold; color: #35493e; margin-bottom: 10px; font-size: 1.05rem; }
+  
+  /* 统计面板 */
+  .stats-panel {
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-around;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    font-weight: bold;
+    color: #43584c;
+    font-size: 0.95rem;
+  }
+  .stat-item { display: flex; align-items: center; gap: 4px; }
+
+  .review-q { font-size: 0.85rem; color: #5d7567; margin-top: 10px; font-weight: bold; margin-bottom: 5px; }
+  .review-textarea { 
+    width: 100%; 
+    height: 40px; 
+    border-bottom: 1px solid var(--border-color); 
+    resize: none;
+  }
+
+  /* 底部按钮 */
+  .controls { text-align: center; margin-bottom: 40px; }
+  .clear-btn {
+    background: transparent;
+    border: 1px solid #7a9485;
+    color: #7a9485;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  .clear-btn:hover { background: #7a9485; color: white; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .day-card { box-shadow: none; break-inside: avoid; }
+    .controls { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="page-header">
+    <div class="page-title">Weekly Health Log ∙ 周记录</div>
+    <div class="page-subtitle">ADHD 友好版</div>
+  </div>
+
+  <div id="days-container">
+    <!-- 卡片由 JS 生成 -->
+  </div>
+
+  <div class="review-card">
+    <div class="review-title">💡 一周回顾与察觉</div>
+    
+    <!-- 新增的饮食统计面板 -->
+    <div class="stats-panel">
+      <div class="stat-item">🥗 <span id="stat-healthy">0</span></div>
+      <div class="stat-item">🍚 <span id="stat-regular">0</span></div>
+      <div class="stat-item">🍔 <span id="stat-indulgent">0</span></div>
+    </div>
+
+    <div class="review-q">● 本周观察 (饮食/作息对精力的影响)</div>
+    <textarea class="review-textarea save-target" id="review-1"></textarea>
+    <div class="review-q">● 下周实验 (微调一个生活变量)</div>
+    <textarea class="review-textarea save-target" id="review-2"></textarea>
+  </div>
+
+  <div class="controls">
+    <button class="clear-btn" onclick="clearData()">开启新的一周 (清空记录)</button>
+  </div>
+</div>
+
+<script>
+  const days = ['周一 Mon', '周二 Tue', '周三 Wed', '周四 Thu', '周五 Fri', '周六 Sat', '周日 Sun'];
+  const meals = ['break', 'lunch', 'dinner'];
+  const mealLabels = ['早', '午', '晚'];
+  const container = document.getElementById('days-container');
+
+  // 1. 动态生成卡片，加入 Emoji 选择器
+  days.forEach((day, index) => {
+    const dayId = `day-${index}`;
+    let mealsHTML = '';
+    
+    meals.forEach((meal, mIndex) => {
+      mealsHTML += `
+        <div class="meal-row">
+          <div class="meal-label">${mealLabels[mIndex]}</div>
+          <div class="meal-type-selector" id="type-selector-${meal}-${dayId}">
+             <span class="type-icon" data-type="healthy" onclick="toggleMealType('${meal}-${dayId}', 'healthy')">🥗</span>
+             <span class="type-icon" data-type="regular" onclick="toggleMealType('${meal}-${dayId}', 'regular')">🍚</span>
+             <span class="type-icon" data-type="indulgent" onclick="toggleMealType('${meal}-${dayId}', 'indulgent')">🍔</span>
+          </div>
+          <input type="text" class="meal-input save-target" id="${meal}-${dayId}">
+        </div>
+      `;
+    });
+
+    const cardHTML = `
+      <div class="day-card">
+        <div class="title-bar">
+          <div class="day-name">${day}</div>
+          <div class="energy-score" id="energy-${dayId}">
+            <span class="energy-label">精力🔋</span>
+            <div class="dot" data-value="1" onclick="setEnergy('${dayId}', 1)"></div>
+            <div class="dot" data-value="2" onclick="setEnergy('${dayId}', 2)"></div>
+            <div class="dot" data-value="3" onclick="setEnergy('${dayId}', 3)"></div>
+            <div class="dot" data-value="4" onclick="setEnergy('${dayId}', 4)"></div>
+            <div class="dot" data-value="5" onclick="setEnergy('${dayId}', 5)"></div>
+          </div>
+        </div>
+        
+        <div class="sleep-box">
+          <span class="label">💤 睡眠:</span>
+          <input type="number" class="sleep-input save-target" id="sleep-${dayId}" step="0.5">
+          <span style="margin-left: 5px; font-size: 0.85rem; color:#738a7c">小时</span>
+        </div>
+        
+        <div class="meal-section">
+          ${mealsHTML}
+        </div>
+        
+        <div class="footer-info">
+          <div class="footer-item">
+            <span class="label">🏃</span>
+            <input type="text" class="footer-input save-target" id="sport-${dayId}">
+          </div>
+          <div class="footer-item">
+            <span class="label">🩹</span>
+            <input type="text" class="footer-input save-target" id="body-${dayId}">
+          </div>
+        </div>
+      </div>
+    `;
+    container.innerHTML += cardHTML;
+  });
+
+  // 2. 精力打分交互
+  function setEnergy(dayId, value) {
+    const dots = document.querySelectorAll(`#energy-${dayId} .dot`);
+    dots.forEach(dot => {
+      if (parseInt(dot.getAttribute('data-value')) <= value) {
+        dot.classList.add('active');
+      } else {
+        dot.classList.remove('active');
+      }
+    });
+    localStorage.setItem(`energy-${dayId}`, value);
+  }
+
+  // 3. 饮食分类 Emoji 点击交互
+  function toggleMealType(mealId, type) {
+    const storageKey = `mealType-${mealId}`;
+    const currentValue = localStorage.getItem(storageKey);
+    
+    // 如果点击的是已经选中的，则取消选择（反之则选中新值）
+    const newValue = (currentValue === type) ? null : type;
+    
+    if (newValue) {
+      localStorage.setItem(storageKey, newValue);
+    } else {
+      localStorage.removeItem(storageKey);
+    }
+    
+    updateMealTypeUI(mealId, newValue);
+    updateStats(); // 实时更新底部统计
+  }
+
+  // 仅更新单个餐食的 Emoji 界面
+  function updateMealTypeUI(mealId, selectedType) {
+    const icons = document.querySelectorAll(`#type-selector-${mealId} .type-icon`);
+    icons.forEach(icon => {
+      if (icon.getAttribute('data-type') === selectedType) {
+        icon.classList.add('active');
+      } else {
+        icon.classList.remove('active');
+      }
+    });
+  }
+
+  // 4. 计算并更新底部统计面板
+  function updateStats() {
+    let healthyCount = 0;
+    let regularCount = 0;
+    let indulgentCount = 0;
+
+    days.forEach((_, index) => {
+      const dayId = `day-${index}`;
+      meals.forEach(meal => {
+        const val = localStorage.getItem(`mealType-${meal}-${dayId}`);
+        if (val === 'healthy') healthyCount++;
+        else if (val === 'regular') regularCount++;
+        else if (val === 'indulgent') indulgentCount++;
+      });
+    });
+
+    document.getElementById('stat-healthy').innerText = healthyCount;
+    document.getElementById('stat-regular').innerText = regularCount;
+    document.getElementById('stat-indulgent').innerText = indulgentCount;
+  }
+
+  // 5. 初始化与数据恢复
+  function initSave() {
+    // 文本/数字框恢复与监听
+    const inputs = document.querySelectorAll('.save-target');
+    inputs.forEach(input => {
+      const savedValue = localStorage.getItem(input.id);
+      if (savedValue) input.value = savedValue;
+      
+      input.addEventListener('input', (e) => {
+        localStorage.setItem(e.target.id, e.target.value);
+      });
+    });
+
+    // 恢复精力与饮食选项
+    days.forEach((_, index) => {
+      const dayId = `day-${index}`;
+      
+      // 恢复精力
+      const savedEnergy = localStorage.getItem(`energy-${dayId}`);
+      if (savedEnergy) setEnergy(dayId, parseInt(savedEnergy));
+
+      // 恢复三餐 Emoji
+      meals.forEach(meal => {
+        const savedMealType = localStorage.getItem(`mealType-${meal}-${dayId}`);
+        if (savedMealType) updateMealTypeUI(`${meal}-${dayId}`, savedMealType);
+      });
+    });
+
+    // 初始化统计数字
+    updateStats();
+  }
+
+  // 6. 清空数据
+  function clearData() {
+    if (confirm("确定要清空所有记录，开启新的一周吗？")) {
+      localStorage.clear();
+      location.reload(); 
+    }
+  }
+
+  // 启动应用
+  window.onload = initSave;
+</script>
+
+</body>
+</html>
